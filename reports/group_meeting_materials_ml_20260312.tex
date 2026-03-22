@@ -1,0 +1,552 @@
+\documentclass{beamer}
+
+% ===== 基础宏包 =====
+\usepackage{ctex}
+\usepackage{amsmath, amsfonts, amssymb, bm}
+\usepackage{mathrsfs}
+\usepackage{graphicx}
+\usepackage{ragged2e}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+% ===== Beamer 主题设置 =====
+\usetheme{Berlin}
+\usecolortheme{whale}
+\useinnertheme[shadow=true]{rounded}
+\usefonttheme[onlymath]{serif}
+\setbeamercovered{transparent}
+\setbeamertemplate{navigation symbols}{}
+
+% ===== 页脚设置 =====
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}
+      \insertshortauthor
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.34\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}
+      \insertshorttitle
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{date in head/foot}
+      \insertshortdate \quad \insertframenumber/\inserttotalframenumber
+    \end{beamercolorbox}%
+  }
+}
+
+% ===== 标题信息 =====
+\title[Matbench 晶体性质预测项目汇报]{基于 Matbench 的晶体图神经网络性质预测项目汇报}
+\author[你的名字]{汇报人：[你的名字]}
+\institute[你的机构]{[你的学校 / 课题组]}
+\date{2026 年 3 月 12 日}
+
+\begin{document}
+
+% ===== 封面 =====
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ===== 目录 =====
+\begin{frame}{目录}
+  \tableofcontents
+\end{frame}
+
+% =========================================================
+\section{项目背景与目标}
+
+\begin{frame}{项目背景：为什么要重构这套流程}
+\begin{itemize}
+  \item 原始仓库已经不再沿用 ``Materials Project API + 传统表格特征 + 传统机器学习'' 的旧路线。
+  \item 当前项目目标，是重构为一套面向\textbf{晶体结构直接建模}的图神经网络流程。
+  \item 核心思想：不再手工提取化学组成表格特征，而是直接把周期性晶体结构转成图，再交给图神经网络学习。
+  \item 这样做的原因有三点：
+  \begin{itemize}
+    \item 晶体的局域配位、键长、键角、三体相互作用，天然适合图表示。
+    \item 图神经网络能直接利用结构拓扑信息，而不是依赖人工构造特征。
+    \item Matbench 提供了标准化数据任务，方便模型之间做公平比较。
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{本项目最终完成了什么}
+\begin{itemize}
+  \item 完成了从旧数据流程到 \textbf{Matbench v0.1} 数据流程的迁移。
+  \item 只保留三种图神经网络主模型：\textbf{CGCNN、ALIGNN、M3GNet}。
+  \item 完成了端到端流程：
+  \begin{itemize}
+    \item 数据加载与抽样
+    \item 训练/验证/测试划分
+    \item 图构建与缓存
+    \item 模型训练与早停
+    \item 指标评估与图表输出
+    \item 汇总报告自动生成
+  \end{itemize}
+  \item 对训练效率进行了系统优化，使 1000 条样本、100 epoch 级别实验可以在单张 4090 上约 12 分钟完成。
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{数据来源与任务定义}
+
+\begin{frame}{数据源：Matbench v0.1 与 Materials Project}
+\begin{itemize}
+  \item 数据来源：\textbf{Matbench v0.1}，通过 \texttt{matminer.datasets.load\_dataset()} 加载。
+  \item Matbench 的底层结构数据来自 \textbf{Materials Project}，因此本项目本质上仍然是在 Materials Project 的晶体结构数据上做预测。
+  \item 本项目选取了三个经典材料性质任务：
+  \begin{itemize}
+    \item \texttt{matbench\_mp\_gap}：带隙回归
+    \item \texttt{matbench\_mp\_e\_form}：每原子形成能回归
+    \item \texttt{matbench\_mp\_is\_metal}：金属/非金属分类
+  \end{itemize}
+  \item 每条样本都包含完整的周期性晶体结构，以及一个监督目标值。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{三个预测目标分别是什么}
+\small
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+任务名 & 类型 & 预测目标 & 单位 \\
+\midrule
+\texttt{matbench\_mp\_gap} & 回归 & PBE band gap & eV \\
+\texttt{matbench\_mp\_e\_form} & 回归 & formation energy per atom & eV/atom \\
+\texttt{matbench\_mp\_is\_metal} & 分类 & is metal / not metal & boolean \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{2mm}
+\begin{itemize}
+  \item 对回归任务，排序指标采用 \textbf{RMSE}，越小越好。
+  \item 对分类任务，排序指标采用 \textbf{ROC-AUC}，越大越好。
+  \item 因此分类任务里可能会出现 ``accuracy 最高的模型'' 与 ``最终 best model'' 不同的情况，因为项目以 ROC-AUC 作为主排序标准。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{全量数据规模与本次实验规模}
+\begin{itemize}
+  \item 仓库中三个任务的全量规模分别为：
+  \begin{itemize}
+    \item \texttt{matbench\_mp\_gap}：106113 条
+    \item \texttt{matbench\_mp\_e\_form}：132752 条
+    \item \texttt{matbench\_mp\_is\_metal}：106113 条
+  \end{itemize}
+  \item 为了先验证训练稳定性、收敛性和运行时间，本阶段重点完成了 \textbf{每个任务 1000 条样本} 的正式实验。
+  \item 同时还进行了 256、1024 等小规模 benchmark 与 smoke test，用于调参和性能优化。
+  \item 当前 \textbf{10000 条样本/任务} 的更大规模实验已经启动，仍在后台运行。
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{数据组织与特征表示}
+
+\begin{frame}{单条样本包含哪些信息}
+\begin{itemize}
+  \item 在数据加载阶段，每条样本会被整理成一个 record，主要字段包括：
+  \begin{itemize}
+    \item \texttt{sample\_id}
+    \item \texttt{formula\_pretty}
+    \item \texttt{num\_sites}
+    \item \texttt{num\_elements}
+    \item \texttt{volume}
+    \item \texttt{density}
+    \item \texttt{target}
+    \item \texttt{structure}：完整的 Pymatgen 晶体结构字典
+  \end{itemize}
+  \item 其中 \texttt{num\_sites}、\texttt{density} 等更像是样本统计信息，主要用于描述数据集和报告展示。
+  \item 真正进入模型训练的核心输入，不是这些表格列，而是 \textbf{由 structure 转换得到的图表示}。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{本项目使用了哪些特征}
+\small
+\begin{itemize}
+  \item 项目已经不再使用传统手工表格特征，而是直接使用晶体图特征。
+  \item \textbf{CGCNN}：
+  \begin{itemize}
+    \item 节点特征：元素原子序数经过嵌入层编码
+    \item 边特征：原子间距离的高斯展开
+    \item 图构建：截断半径 6.0 \AA，最多 12 个近邻
+  \end{itemize}
+  \item \textbf{ALIGNN}：
+  \begin{itemize}
+    \item 原子图：原子及其周期性近邻关系
+    \item 线图：键到键的连接关系，用于显式建模键角与三体相互作用
+    \item 图构建：k-nearest 邻居策略，cutoff 8.0，最多 12 个近邻
+  \end{itemize}
+  \item \textbf{M3GNet}：
+  \begin{itemize}
+    \item 周期性晶体图
+    \item 三体线图
+    \item MatGL 转图器提供的状态属性和周期性偏移信息
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{数据划分与缓存策略}
+\begin{itemize}
+  \item 数据划分采用 \textbf{80\% 训练 / 10\% 验证 / 10\% 测试}。
+  \item 对分类任务，采样和划分阶段都尽可能采用 \textbf{分层抽样}，避免类别比例失衡。
+  \item 为了提升复现实验效率，项目会输出：
+  \begin{itemize}
+    \item \texttt{data/raw/*.json.gz}：当前抽样子集缓存
+    \item \texttt{data/processed/*\_splits.json}：训练/验证/测试清单
+  \end{itemize}
+  \item 这样做的好处是：
+  \begin{itemize}
+    \item 实验可复现
+    \item 抽样结果固定
+    \item 更容易做公平对比
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{机器环境与软件依赖}
+
+\begin{frame}{运行环境}
+\begin{itemize}
+  \item 操作系统：\textbf{Linux}
+  \item Python 环境：\textbf{Python 3.12.3}，本地虚拟环境 \texttt{.venv}
+  \item GPU：\textbf{NVIDIA GeForce RTX 4090}
+  \item 显存：\textbf{24564 MiB}，约 24 GB
+  \item 驱动版本：\textbf{570.172.08}
+\end{itemize}
+
+\vspace{2mm}
+\begin{itemize}
+  \item 该环境足以支持三种图神经网络在 1000 条数据上的高吞吐实验。
+  \item 目前 10000 条任务也正在同一张 4090 上运行。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{软件依赖与框架栈}
+\small
+\begin{itemize}
+  \item 主要深度学习栈：
+  \begin{itemize}
+    \item \texttt{torch >= 2.2}
+    \item \texttt{torch-geometric >= 2.7}
+    \item \texttt{dgl >= 2.1}
+  \end{itemize}
+  \item 材料科学与图模型相关库：
+  \begin{itemize}
+    \item \texttt{pymatgen}
+    \item \texttt{matminer}
+    \item \texttt{alignn}
+    \item \texttt{jarvis-tools}
+    \item \texttt{matgl}
+  \end{itemize}
+  \item 数据与可视化：
+  \begin{itemize}
+    \item \texttt{numpy}, \texttt{pandas}, \texttt{scikit-learn}
+    \item \texttt{matplotlib}, \texttt{seaborn}
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{模型与训练设置}
+
+\begin{frame}{本项目采用的三种模型}
+\small
+\begin{itemize}
+  \item \textbf{CGCNN}
+  \begin{itemize}
+    \item 自定义实现
+    \item 4 层 CGConv
+    \item 隐藏维度 64，边特征维度 32
+    \item 使用 global mean pooling 做晶体级读出
+  \end{itemize}
+  \item \textbf{ALIGNN}
+  \begin{itemize}
+    \item 使用 ALIGNNConfig
+    \item alignn layers = 2，gcn layers = 2
+    \item embedding features = 64，hidden features = 128
+  \end{itemize}
+  \item \textbf{M3GNet}
+  \begin{itemize}
+    \item nblocks = 3
+    \item units = 64
+    \item cutoff = 5.0，threebody cutoff = 4.0
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{1000 条正式实验的训练配置}
+\small
+\begin{table}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+模型 & epoch 上限 & patience & batch size & learning rate \\
+\midrule
+CGCNN & 100 & 12 & 512 & 5e-4 \\
+ALIGNN & 100 & 10 & 64 & 2e-4 \\
+M3GNet & 100 & 10 & 64 & 5e-4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{2mm}
+\begin{itemize}
+  \item 验证频率：\textbf{validation\_interval = 2}
+  \item 数据加载：\textbf{4 个 DataLoader worker + 4 个预计算 worker}
+  \item 训练策略：支持早停，patience 按验证轮次而不是按原始 epoch 计数。
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{工程优化与调试工作}
+
+\begin{frame}{为了把训练跑快，项目做了哪些工程优化}
+\small
+\begin{itemize}
+  \item \textbf{图构建缓存}：
+  \begin{itemize}
+    \item 为 CGCNN 和 ALIGNN 增加按样本缓存的图构建逻辑
+    \item 避免每个 epoch 重复做晶体邻居搜索和图构造
+  \end{itemize}
+  \item \textbf{预计算并行}：
+  \begin{itemize}
+    \item 使用 ProcessPoolExecutor 预先构图
+    \item 减轻训练阶段 CPU 成为瓶颈的问题
+  \end{itemize}
+  \item \textbf{DataLoader 优化}：
+  \begin{itemize}
+    \item num workers、persistent workers、prefetch factor、pin memory
+  \end{itemize}
+  \item \textbf{CUDA 优化}：
+  \begin{itemize}
+    \item TF32
+    \item AMP 混合精度
+    \item non-blocking 数据搬运
+  \end{itemize}
+  \item \textbf{M3GNet 持久化缓存}：
+  \begin{itemize}
+    \item 对 train/val/test 分别持久化 processed graph cache
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{调试中解决了哪些关键问题}
+\small
+\begin{itemize}
+  \item \textbf{数值稳定性问题}：
+  \begin{itemize}
+    \item ALIGNN 验证阶段出现 NaN 预测，导致评估失败
+    \item 通过降低 ALIGNN 学习率到 2e-4、增加梯度裁剪、跳过非有限 loss batch 解决
+  \end{itemize}
+  \item \textbf{history 记录问题}：
+  \begin{itemize}
+    \item 原先未验证的 epoch 记录为 NaN
+    \item 现已改为标准 JSON 的 null
+  \end{itemize}
+  \item \textbf{训练曲线显示问题}：
+  \begin{itemize}
+    \item train\_loss 与 val\_score 原先共用一个 y 轴，视觉上容易误判
+    \item 现已改成双 y 轴，并只绘制有效验证点
+  \end{itemize}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{性能收益：不仅要能跑，还要跑得动}
+\begin{itemize}
+  \item 在 1024 条样本、3 epoch 的 benchmark 中，优化前后速度提升显著。
+  \item 一个代表性对比是：
+  \begin{itemize}
+    \item 优化前：约 762 秒
+    \item 优化后：约 192 秒
+  \end{itemize}
+  \item 对应加速比约为 \textbf{4 倍}。
+  \item 在此基础上，1000 条样本、100 epoch 的正式训练任务最终可在大约 \textbf{12 分钟}内完成。
+\end{itemize}
+\end{frame}
+
+% =========================================================
+\section{1000 条正式实验结果}
+
+\begin{frame}{1000 条实验结果总览}
+\small
+\begin{table}
+\centering
+\begin{tabular}{llll}
+\toprule
+任务 & 最优模型 & 主指标 & 结论 \\
+\midrule
+Band gap & ALIGNN & RMSE = 1.213 & 三模型中最优 \\
+Formation energy & ALIGNN & RMSE = 0.290 & 表现非常好 \\
+Is metal & CGCNN & ROC-AUC = 0.829 & 分类主指标最优 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{2mm}
+\begin{itemize}
+  \item 回归任务上，ALIGNN 的整体表现最好。
+  \item 分类任务上，CGCNN 按 ROC-AUC 排序最佳，但 M3GNet 的 accuracy 更高，达到 0.82。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Band gap 任务详细结果（1000 条）}
+\small
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+模型 & MAE & RMSE & R$^2$ \\
+\midrule
+ALIGNN & 0.8671 & 1.2130 & 0.5600 \\
+CGCNN & 0.9262 & 1.2934 & 0.4998 \\
+M3GNet & 1.0168 & 1.3426 & 0.4609 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1mm}
+\begin{figure}
+  \centering
+  \includegraphics[width=0.62\linewidth]{figures/matbench_mp_gap_alignn_parity.png}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Formation energy 任务详细结果（1000 条）}
+\small
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+模型 & MAE & RMSE & R$^2$ \\
+\midrule
+ALIGNN & 0.1951 & 0.2897 & 0.9393 \\
+M3GNet & 0.2809 & 0.3634 & 0.9045 \\
+CGCNN & 0.3111 & 0.4220 & 0.8712 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1mm}
+\begin{figure}
+  \centering
+  \includegraphics[width=0.62\linewidth]{figures/matbench_mp_e_form_alignn_parity.png}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Is metal 分类任务结果（1000 条）}
+\small
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+模型 & Accuracy & F1 & ROC-AUC \\
+\midrule
+CGCNN & 0.77 & 0.6933 & 0.8290 \\
+M3GNet & 0.82 & 0.7750 & 0.8282 \\
+ALIGNN & 0.80 & 0.7619 & 0.8172 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1mm}
+\begin{figure}
+  \centering
+  \includegraphics[width=0.58\linewidth]{figures/matbench_mp_is_metal_cgcnn_roc.png}
+\end{figure}
+\end{frame}
+
+\begin{frame}{为什么会出现 ``accuracy 更高但 best model 不是它''}
+\begin{itemize}
+  \item 本项目在分类任务上的主排序指标是 \textbf{ROC-AUC}，不是 accuracy。
+  \item 因此：
+  \begin{itemize}
+    \item M3GNet 的 accuracy 达到 0.82
+    \item 但 CGCNN 的 ROC-AUC 略高，达到 0.8290
+  \end{itemize}
+  \item 从项目流程定义上，\textbf{CGCNN 会被选为当前分类任务最优模型}。
+  \item 这个差异在组会上最好提前说明，否则容易被质疑 ``为什么准确率最高的模型没被选中''。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{训练曲线如何正确理解}
+\begin{itemize}
+  \item 由于设置了 \texttt{validation\_interval = 2}，并不是每个 epoch 都计算验证分数。
+  \item 所以 history 文件中：
+  \begin{itemize}
+    \item 偶数 epoch：有 val\_score
+    \item 奇数 epoch：val\_score 为 null
+  \end{itemize}
+  \item 这不是训练失败，而是为了减少验证开销、提高整体吞吐量。
+  \item 当前训练曲线已经改为双 y 轴：
+  \begin{itemize}
+    \item 左轴显示 train\_loss
+    \item 右轴显示 val\_score
+  \end{itemize}
+\end{itemize}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.74\linewidth]{figures/matbench_mp_is_metal_m3gnet_history.png}
+\end{figure}
+\end{frame}
+
+% =========================================================
+\section{当前状态与下一步}
+
+\begin{frame}{当前状态：10000 条任务已经启动}
+\begin{itemize}
+  \item 在 1000 条任务完成并验证收敛与稳定性之后，已经进一步启动了 \textbf{10000 条样本/任务} 的训练。
+  \item 当前配置沿用 1000 条任务中已经验证稳定的高吞吐参数：
+  \begin{itemize}
+    \item CGCNN batch size = 512
+    \item ALIGNN batch size = 64
+    \item M3GNet batch size = 64
+    \item ALIGNN learning rate = 2e-4
+  \end{itemize}
+  \item 当前日志文件：\texttt{logs/sample10000\_e100\_vi2\_hiutil\_20260312.log}
+  \item 从日志看，任务已经进入 8000 条训练集级别的数据迭代阶段，说明大规模实验正在正常推进。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{项目输出物与可交付内容}
+\begin{itemize}
+  \item 数据缓存：\texttt{data/raw/}、\texttt{data/processed/}
+  \item 模型权重与训练历史：\texttt{models/<task>/<model>/}
+  \item 图表输出：\texttt{reports/figures/}
+  \item 机器可读结果：\texttt{reports/metrics\_summary.json}
+  \item 人工可读总结：\texttt{reports/summary.md}
+  \item 当前这份组会报告源码：\texttt{reports/group\_meeting\_materials\_ml\_20260312.tex}
+\end{itemize}
+
+\vspace{2mm}
+\begin{itemize}
+  \item 换句话说，这个项目已经不只是 ``跑了几个模型''，而是形成了一套完整的可复现实验流水线。
+\end{itemize}
+\end{frame}
+
+\begin{frame}{结论与组会可直接讲的核心信息}
+\begin{itemize}
+  \item 我们完成了一个基于 Matbench 的晶体图神经网络预测项目，数据底层来自 Materials Project。
+  \item 任务覆盖带隙、形成能和金属性三类典型材料性质。
+  \item 项目不再依赖手工表格特征，而是直接对周期性晶体结构做图建模。
+  \item 使用的模型为 CGCNN、ALIGNN、M3GNet，并完成了完整的数据、训练、评估与报告流程。
+  \item 通过图缓存、并行预计算、DataLoader 优化、TF32、AMP 等策略，把单卡 4090 的效率显著提升。
+  \item 1000 条样本实验中：
+  \begin{itemize}
+    \item Band gap 最优：ALIGNN
+    \item Formation energy 最优：ALIGNN
+    \item Is metal 最优：CGCNN（按 ROC-AUC）
+  \end{itemize}
+  \item 目前 10000 条任务已在运行，后续可以进一步给出更接近正式规模的对比结果。
+\end{itemize}
+\end{frame}
+
+% ===== 结束页 =====
+\begin{frame}
+\centering
+\Huge 感谢聆听！\\[4mm]
+\large 欢迎老师和同学们批评指正
+\end{frame}
+
+\end{document}

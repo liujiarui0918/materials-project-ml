@@ -72,13 +72,35 @@ def save_training_curve(history: list[dict[str, float]], output_path: Path, titl
         return
     frame = pd.DataFrame(history)
     figure, axis = plt.subplots(figsize=(6.5, 4))
+    legend_handles = []
+    legend_labels = []
     if "train_loss" in frame:
-        axis.plot(frame["epoch"], frame["train_loss"], label="train_loss")
+        train_line = axis.plot(frame["epoch"], frame["train_loss"], color="#4c72b0", label="train_loss")[0]
+        axis.set_ylabel("Train Loss", color="#4c72b0")
+        axis.tick_params(axis="y", labelcolor="#4c72b0")
+        legend_handles.append(train_line)
+        legend_labels.append("train_loss")
     if "val_score" in frame:
-        axis.plot(frame["epoch"], frame["val_score"], label="val_score")
+        val_frame = frame.loc[frame["val_score"].notna(), ["epoch", "val_score"]]
+        if not val_frame.empty:
+            val_axis = axis.twinx()
+            val_line = val_axis.plot(
+                val_frame["epoch"],
+                val_frame["val_score"],
+                color="#dd8452",
+                marker="o",
+                markersize=3,
+                linewidth=1.5,
+                label="val_score",
+            )[0]
+            val_axis.set_ylabel("Validation Score", color="#dd8452")
+            val_axis.tick_params(axis="y", labelcolor="#dd8452")
+            legend_handles.append(val_line)
+            legend_labels.append("val_score")
     axis.set_title(title)
     axis.set_xlabel("Epoch")
-    axis.legend()
+    if legend_handles:
+        axis.legend(legend_handles, legend_labels, loc="best")
     figure.tight_layout()
     figure.savefig(output_path, dpi=220)
     plt.close(figure)

@@ -23,14 +23,6 @@ MATBENCH_TASKS = {
         "sort_metric": "rmse",
         "sort_ascending": True,
     },
-    "matbench_mp_is_metal": {
-        "display_name": "Matbench MP Metallicity",
-        "task_type": "classification",
-        "target_display": "is metal",
-        "unit": "boolean",
-        "sort_metric": "roc_auc",
-        "sort_ascending": False,
-    },
 }
 
 MODEL_NAMES = ("cgcnn", "alignn", "m3gnet")
@@ -50,6 +42,14 @@ class TrainingRuntimeConfig:
     m3gnet_patience: int = 10
     m3gnet_batch_size: int = 16
     m3gnet_learning_rate: float = 5e-4
+    data_loader_workers: int = 4
+    precompute_workers: int = 4
+    prefetch_factor: int = 2
+    validation_interval: int = 1
+    use_amp: bool = True
+    pin_memory: bool = True
+    enable_tf32: bool = True
+    reuse_m3gnet_cache: bool = True
 
 
 @dataclass(frozen=True)

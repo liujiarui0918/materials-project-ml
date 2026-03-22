@@ -11,38 +11,25 @@
 ### matbench_mp_gap
 
 - Task type: regression
-- Samples used: 8
-- Mean sites per structure: 38.75
-| model   |    mae |   rmse | r2   |
-|:--------|-------:|-------:|:-----|
-| cgcnn   | 0.1054 | 0.1054 |      |
-| alignn  | 1.0575 | 1.0575 |      |
-| m3gnet  | 1.8308 | 1.8308 |      |
+- Samples used: 106113
+- Mean sites per structure: 30.02
+| model   |    mae |   rmse |     r2 |
+|:--------|-------:|-------:|-------:|
+| m3gnet  | 0.2244 | 0.4712 | 0.9133 |
+| alignn  | 0.2487 | 0.4723 | 0.9129 |
+| cgcnn   | 0.2768 | 0.494  | 0.9047 |
 
-Best model: cgcnn
+Best model: m3gnet
 
 ### matbench_mp_e_form
 
 - Task type: regression
-- Samples used: 8
-- Mean sites per structure: 46.00
-| model   |    mae |   rmse | r2   |
-|:--------|-------:|-------:|:-----|
-| m3gnet  | 0.4164 | 0.4164 |      |
-| alignn  | 0.9579 | 0.9579 |      |
-| cgcnn   | 1.8443 | 1.8443 |      |
+- Samples used: 132752
+- Mean sites per structure: 29.15
+| model   |    mae |   rmse |     r2 |
+|:--------|-------:|-------:|-------:|
+| alignn  | 0.0313 | 0.0558 | 0.9977 |
+| m3gnet  | 0.0315 | 0.0577 | 0.9975 |
+| cgcnn   | 0.0563 | 0.092  | 0.9937 |
 
-Best model: m3gnet
-
-### matbench_mp_is_metal
-
-- Task type: classification
-- Samples used: 8
-- Mean sites per structure: 24.50
-| model   |   accuracy |   f1 | roc_auc   |
-|:--------|-----------:|-----:|:----------|
-| cgcnn   |          0 |    0 |           |
-| alignn  |          0 |    0 |           |
-| m3gnet  |          0 |    0 |           |
-
-Best model: cgcnn
+Best model: alignn

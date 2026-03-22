@@ -49,6 +49,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--m3gnet-patience", type=int, default=10, help="Early stopping patience for M3GNet")
     parser.add_argument("--m3gnet-batch-size", type=int, default=16, help="Batch size for M3GNet")
     parser.add_argument("--m3gnet-learning-rate", type=float, default=5e-4, help="Learning rate for M3GNet")
+    parser.add_argument("--data-loader-workers", type=int, default=4, help="Worker processes for PyTorch and DGL data loaders")
+    parser.add_argument("--precompute-workers", type=int, default=4, help="Worker processes for upfront graph precomputation")
+    parser.add_argument("--prefetch-factor", type=int, default=2, help="Number of batches prefetched by each data loader worker")
+    parser.add_argument("--validation-interval", type=int, default=1, help="Run validation every N epochs")
+    parser.add_argument("--disable-amp", action="store_true", help="Disable CUDA automatic mixed precision")
+    parser.add_argument("--disable-pin-memory", action="store_true", help="Disable pinned host memory in data loaders")
+    parser.add_argument("--disable-tf32", action="store_true", help="Disable TF32 matmul/cudnn acceleration on CUDA")
+    parser.add_argument("--disable-m3gnet-cache", action="store_true", help="Disable persistent graph cache for M3GNet")
     return parser.parse_args()
 
 
@@ -201,6 +209,14 @@ def main() -> None:
         m3gnet_patience=args.m3gnet_patience,
         m3gnet_batch_size=args.m3gnet_batch_size,
         m3gnet_learning_rate=args.m3gnet_learning_rate,
+        data_loader_workers=args.data_loader_workers,
+        precompute_workers=args.precompute_workers,
+        prefetch_factor=args.prefetch_factor,
+        validation_interval=args.validation_interval,
+        use_amp=not args.disable_amp,
+        pin_memory=not args.disable_pin_memory,
+        enable_tf32=not args.disable_tf32,
+        reuse_m3gnet_cache=not args.disable_m3gnet_cache,
     )
     metrics = run_pipeline(
         sample_size=args.sample_size,

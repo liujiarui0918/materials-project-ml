@@ -1,0 +1,47 @@
+concurrent.futures.process._RemoteTraceback: 
+'''
+Traceback (most recent call last):
+  File "/root/miniconda/lib/python3.12/concurrent/futures/process.py", line 433, in wait_result_broken_or_wakeup
+    result_item = result_reader.recv()
+                  ^^^^^^^^^^^^^^^^^^^^
+  File "/root/miniconda/lib/python3.12/multiprocessing/connection.py", line 251, in recv
+    return _ForkingPickler.loads(buf.getbuffer())
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/materials-project-ml/.venv/lib/python3.12/site-packages/torch/multiprocessing/reductions.py", line 501, in rebuild_storage_fd
+    storage = cls._new_shared_fd_cpu(fd, size)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: unable to mmap 13824 bytes from file <filename not specified>: Cannot allocate memory (12)
+'''
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/materials-project-ml/scripts/run_pipeline.py", line 5, in <module>
+    main()
+  File "/root/materials-project-ml/src/mp_crystal_ml/pipeline.py", line 221, in main
+    metrics = run_pipeline(
+              ^^^^^^^^^^^^^
+  File "/root/materials-project-ml/src/mp_crystal_ml/pipeline.py", line 114, in run_pipeline
+    outcomes = train_model_suite(
+               ^^^^^^^^^^^^^^^^^^
+  File "/root/materials-project-ml/src/mp_crystal_ml/models.py", line 862, in train_model_suite
+    "cgcnn": _train_cgcnn(
+             ^^^^^^^^^^^^^
+  File "/root/materials-project-ml/src/mp_crystal_ml/models.py", line 304, in _train_cgcnn
+    train_dataset.preload(training_config.precompute_workers)
+  File "/root/materials-project-ml/src/mp_crystal_ml/models.py", line 206, in preload
+    for index, graph in zip(
+  File "/root/miniconda/lib/python3.12/concurrent/futures/process.py", line 642, in _chain_from_iterable_of_lists
+    for element in iterable:
+  File "/root/miniconda/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/miniconda/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/root/miniconda/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/root/miniconda/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+concurrent.futures.process.BrokenProcessPool: A process in the process pool was terminated abruptly while the future was running or pending.

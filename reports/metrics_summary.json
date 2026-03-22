@@ -3,11 +3,32 @@
     "provider": "Matbench v0.1 via Matminer / Materials Project",
     "tasks": [
       "matbench_mp_gap",
-      "matbench_mp_e_form",
-      "matbench_mp_is_metal"
+      "matbench_mp_e_form"
     ],
-    "sample_size_per_task": 8,
+    "sample_size_per_task": 200000,
     "random_state": 42
+  },
+  "training_config": {
+    "cgcnn_epochs": 100,
+    "cgcnn_patience": 12,
+    "cgcnn_batch_size": 448,
+    "cgcnn_learning_rate": 0.0005,
+    "alignn_epochs": 100,
+    "alignn_patience": 10,
+    "alignn_batch_size": 56,
+    "alignn_learning_rate": 0.0002,
+    "m3gnet_epochs": 100,
+    "m3gnet_patience": 10,
+    "m3gnet_batch_size": 56,
+    "m3gnet_learning_rate": 0.0005,
+    "data_loader_workers": 4,
+    "precompute_workers": 1,
+    "prefetch_factor": 2,
+    "validation_interval": 5,
+    "use_amp": true,
+    "pin_memory": true,
+    "enable_tf32": true,
+    "reuse_m3gnet_cache": false
   },
   "tasks": {
     "matbench_mp_gap": {
@@ -16,61 +37,61 @@
       "target_display": "PBE band gap",
       "unit": "eV",
       "dataset_summary": {
-        "num_samples": 8,
-        "mean_num_sites": 38.75,
-        "mean_num_elements": 3.75,
-        "mean_density": 5.088854915225341,
-        "target_mean": 2.066675,
-        "target_std": 1.3397269887462144
+        "num_samples": 106113,
+        "mean_num_sites": 30.015021722126413,
+        "mean_num_elements": 3.3788508476812456,
+        "mean_density": 5.446331353570434,
+        "target_mean": 1.214626648007313,
+        "target_std": 1.5989582556319841
       },
       "split_sizes": {
-        "train": 6,
-        "val": 1,
-        "test": 1
+        "train": 84890,
+        "val": 10611,
+        "test": 10612
       },
       "leaderboard": [
         {
-          "model": "cgcnn",
-          "mae": 0.10539698600769043,
-          "rmse": 0.10539698600769043,
-          "r2": null
+          "model": "m3gnet",
+          "mae": 0.2244016526884698,
+          "rmse": 0.47115692024297096,
+          "r2": 0.9132674910260365
         },
         {
           "model": "alignn",
-          "mae": 1.057487964630127,
-          "rmse": 1.057487964630127,
-          "r2": null
+          "mae": 0.24874514297431088,
+          "rmse": 0.47225361290044643,
+          "r2": 0.912863253695099
         },
         {
-          "model": "m3gnet",
-          "mae": 1.8307521343231201,
-          "rmse": 1.8307521343231201,
-          "r2": null
+          "model": "cgcnn",
+          "mae": 0.2767887220934567,
+          "rmse": 0.4939574497939411,
+          "r2": 0.904669945643515
         }
       ],
-      "best_model": "cgcnn",
+      "best_model": "m3gnet",
       "model_artifacts": {
         "cgcnn": {
           "metrics": {
-            "mae": 0.10539698600769043,
-            "rmse": 0.10539698600769043,
-            "r2": null
+            "mae": 0.2767887220934567,
+            "rmse": 0.4939574497939411,
+            "r2": 0.904669945643515
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_gap/cgcnn/cgcnn.pt"
         },
         "alignn": {
           "metrics": {
-            "mae": 1.057487964630127,
-            "rmse": 1.057487964630127,
-            "r2": null
+            "mae": 0.24874514297431088,
+            "rmse": 0.47225361290044643,
+            "r2": 0.912863253695099
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_gap/alignn/alignn.pt"
         },
         "m3gnet": {
           "metrics": {
-            "mae": 1.8307521343231201,
-            "rmse": 1.8307521343231201,
-            "r2": null
+            "mae": 0.2244016526884698,
+            "rmse": 0.47115692024297096,
+            "r2": 0.9132674910260365
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_gap/m3gnet/m3gnet.pt"
         }
@@ -82,128 +103,63 @@
       "target_display": "formation energy per atom",
       "unit": "eV/atom",
       "dataset_summary": {
-        "num_samples": 8,
-        "mean_num_sites": 46.0,
-        "mean_num_elements": 3.0,
-        "mean_density": 5.873721085071277,
-        "target_mean": -1.4122237286555173,
-        "target_std": 0.9791613352446178
+        "num_samples": 132752,
+        "mean_num_sites": 29.14952693744727,
+        "mean_num_elements": 3.3419910811136555,
+        "mean_density": 5.22250154037397,
+        "target_mean": -1.4079183165370124,
+        "target_std": 1.1631288796780275
       },
       "split_sizes": {
-        "train": 6,
-        "val": 1,
-        "test": 1
+        "train": 106201,
+        "val": 13275,
+        "test": 13276
       },
       "leaderboard": [
         {
-          "model": "m3gnet",
-          "mae": 0.4164009690284729,
-          "rmse": 0.4164009690284729,
-          "r2": null
+          "model": "alignn",
+          "mae": 0.03131879243070552,
+          "rmse": 0.05582687719823179,
+          "r2": 0.9976853644436948
         },
         {
-          "model": "alignn",
-          "mae": 0.9578649401664734,
-          "rmse": 0.9578649401664734,
-          "r2": null
+          "model": "m3gnet",
+          "mae": 0.03153404084645517,
+          "rmse": 0.05772068257173853,
+          "r2": 0.9975256629053787
         },
         {
           "model": "cgcnn",
-          "mae": 1.8443358540534973,
-          "rmse": 1.8443358540534973,
-          "r2": null
+          "mae": 0.05633996964093516,
+          "rmse": 0.09201251984206371,
+          "r2": 0.9937123291573985
         }
       ],
-      "best_model": "m3gnet",
+      "best_model": "alignn",
       "model_artifacts": {
         "cgcnn": {
           "metrics": {
-            "mae": 1.8443358540534973,
-            "rmse": 1.8443358540534973,
-            "r2": null
+            "mae": 0.05633996964093516,
+            "rmse": 0.09201251984206371,
+            "r2": 0.9937123291573985
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_e_form/cgcnn/cgcnn.pt"
         },
         "alignn": {
           "metrics": {
-            "mae": 0.9578649401664734,
-            "rmse": 0.9578649401664734,
-            "r2": null
+            "mae": 0.03131879243070552,
+            "rmse": 0.05582687719823179,
+            "r2": 0.9976853644436948
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_e_form/alignn/alignn.pt"
         },
         "m3gnet": {
           "metrics": {
-            "mae": 0.4164009690284729,
-            "rmse": 0.4164009690284729,
-            "r2": null
+            "mae": 0.03153404084645517,
+            "rmse": 0.05772068257173853,
+            "r2": 0.9975256629053787
           },
           "model_path": "/root/materials-project-ml/models/matbench_mp_e_form/m3gnet/m3gnet.pt"
-        }
-      }
-    },
-    "matbench_mp_is_metal": {
-      "display_name": "Matbench MP Metallicity",
-      "task_type": "classification",
-      "target_display": "is metal",
-      "unit": "boolean",
-      "dataset_summary": {
-        "num_samples": 8,
-        "mean_num_sites": 24.5,
-        "mean_num_elements": 3.625,
-        "mean_density": 4.262677990360086,
-        "positive_fraction": 0.375
-      },
-      "split_sizes": {
-        "train": 6,
-        "val": 1,
-        "test": 1
-      },
-      "leaderboard": [
-        {
-          "model": "cgcnn",
-          "accuracy": 0.0,
-          "f1": 0.0,
-          "roc_auc": null
-        },
-        {
-          "model": "alignn",
-          "accuracy": 0.0,
-          "f1": 0.0,
-          "roc_auc": null
-        },
-        {
-          "model": "m3gnet",
-          "accuracy": 0.0,
-          "f1": 0.0,
-          "roc_auc": null
-        }
-      ],
-      "best_model": "cgcnn",
-      "model_artifacts": {
-        "cgcnn": {
-          "metrics": {
-            "accuracy": 0.0,
-            "f1": 0.0,
-            "roc_auc": null
-          },
-          "model_path": "/root/materials-project-ml/models/matbench_mp_is_metal/cgcnn/cgcnn.pt"
-        },
-        "alignn": {
-          "metrics": {
-            "accuracy": 0.0,
-            "f1": 0.0,
-            "roc_auc": null
-          },
-          "model_path": "/root/materials-project-ml/models/matbench_mp_is_metal/alignn/alignn.pt"
-        },
-        "m3gnet": {
-          "metrics": {
-            "accuracy": 0.0,
-            "f1": 0.0,
-            "roc_auc": null
-          },
-          "model_path": "/root/materials-project-ml/models/matbench_mp_is_metal/m3gnet/m3gnet.pt"
         }
       }
     }
